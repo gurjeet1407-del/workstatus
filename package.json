@@ -1,0 +1,8 @@
+{
+  "name": "workstatus-app",
+  "version": "1.0.0",
+  "description": "WorkStatus — lightweight same-day blocker & top-priority tracker",
+  "scripts": {
+    "start": "npx --yes serve ."
+  }
+}

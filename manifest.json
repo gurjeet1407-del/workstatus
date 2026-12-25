@@ -1,0 +1,9 @@
+{
+  "name": "WorkStatus — Same-Day Unblocker",
+  "short_name": "WorkStatus",
+  "description": "Track starred top priorities and resolve urgent team blockers the same day.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#4F46E5"
+}

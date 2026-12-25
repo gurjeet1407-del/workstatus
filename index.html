@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WorkStatus — Same-Day Unblocker App</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#4F46E5" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#4F46E5',
+              600: '#4338CA',
+              700: '#3730A3',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #F8FAFC; color: #0F172A; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .pulse-ring {
+      animation: pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.18); }
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: slideIn 0.22s ease-out forwards; }
+    .toast-enter { animation: slideIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col md:flex-row">
+
+  <!-- Desktop Sidebar -->
+  <aside class="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-0 bg-white border-r border-slate-200 z-30">
+    <div class="flex items-center gap-2.5 px-5 h-16 border-b border-slate-100">
+      <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center shadow-sm">
+        <i data-lucide="zap" class="w-4 h-4 text-white"></i>
+      </div>
+      <div>
+        <div class="font-bold text-slate-900 text-sm leading-tight">WorkStatus</div>
+        <div class="text-[11px] text-slate-400 font-medium">Same-Day Unblocker</div>
+      </div>
+    </div>
+
+    <div class="px-3 pt-4 pb-2">
+      <button id="sidebarRaiseBtn" class="w-full flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white text-sm font-semibold py-2.5 px-3 rounded-xl shadow-sm transition">
+        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+        Raise a Blocker
+      </button>
+    </div>
+
+    <nav class="flex-1 px-3 py-2 space-y-1 overflow-y-auto" aria-label="Primary Navigation">
+      <div class="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Screens</div>
+      <button data-nav="dashboard" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard</span>
+        <span id="navStarredCount" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold">4</span>
+      </button>
+      <button data-nav="feed" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="flame" class="w-4 h-4"></i> Priority Feed</span>
+        <span id="navUrgentCount" class="text-[11px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold">2</span>
+      </button>
+      <button data-nav="details" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="file-text" class="w-4 h-4"></i> Item Details</span>
+      </button>
+      <button data-nav="search" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="search" class="w-4 h-4"></i> Search</span>
+      </button>
+      <button data-nav="empty" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="inbox" class="w-4 h-4"></i> Empty / Error State</span>
+      </button>
+    </nav>
+
+    <div class="p-4 border-t border-slate-100 bg-slate-50/70">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-semibold text-xs flex items-center justify-center shrink-0">RM</div>
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-slate-900 truncate">Rohan Mehta</div>
+            <div class="text-[11px] text-slate-500 truncate">Engineering Manager</div>
+          </div>
+        </div>
+        <button id="resetDemoBtn" title="Reset Demo Data" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition shrink-0">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <div class="flex-1 md:pl-64 flex flex-col min-h-screen">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="md:hidden w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center shrink-0">
+          <i data-lucide="zap" class="w-4 h-4 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerTitle" class="text-base md:text-lg font-bold text-slate-900 truncate">Dashboard</h1>
+          <p id="headerSubtitle" class="text-[11px] md:text-xs text-slate-500 truncate">Post-standup pulse · 10:00 AM meeting completed</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="headerSearchBtn" class="hidden sm:flex items-center gap-2 text-xs text-slate-500 bg-slate-100 hover:bg-slate-200/80 px-3 py-2 rounded-xl transition">
+          <i data-lucide="search" class="w-3.5 h-3.5"></i>
+          <span>Search tasks...</span>
+        </button>
+        <button id="notifBtn" class="relative p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" aria-label="Notifications">
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span id="notifDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 pulse-ring"></span>
+        </button>
+        <button id="mobileRaiseBtn" class="md:hidden flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm transition">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          Blocker
+        </button>
+      </div>
+    </header>
+
+    <!-- Screen Container -->
+    <main id="mainContent" class="flex-1 px-4 md:px-8 py-6 pb-24 md:pb-10 max-w-6xl w-full mx-auto">
+      <!-- Dynamic Screen Rendered Here -->
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex items-center justify-around h-16 px-1" aria-label="Mobile Navigation">
+      <button data-nav="dashboard" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-lg">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span>Dashboard</span>
+      </button>
+      <button data-nav="feed" class="mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-lg">
+        <i data-lucide="flame" class="w-5 h-5"></i>
+        <span>Feed</span>
+        <span id="mobileUrgentBadge" class="absolute top-0 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">2</span>
+      </button>
+      <button data-nav="details" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-lg">
+        <i data-lucide="file-text" class="w-5 h-5"></i>
+        <span>Details</span>
+      </button>
+      <button data-nav="search" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-lg">
+        <i data-lucide="search" class="w-5 h-5"></i>
+        <span>Search</span>
+      </button>
+      <button data-nav="empty" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-lg">
+        <i data-lucide="inbox" class="w-5 h-5"></i>
+        <span>States</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Raise a Blocker Modal -->
+  <div id="blockerModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Raise a Blocker</h2>
+            <p class="text-[11px] text-slate-500">Takes under 20 seconds · No duplicate logging</p>
+          </div>
+        </div>
+        <button id="closeModalBtn" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="blockerForm" class="p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Team Member</label>
+            <select id="modalOwner" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Ananya Sharma|Backend Engineer|AS|bg-violet-100 text-violet-700">Ananya Sharma (Backend)</option>
+              <option value="Kabir Verma|Frontend Engineer|KV|bg-sky-100 text-sky-700">Kabir Verma (Frontend)</option>
+              <option value="Priya Nair|QA Lead|PN|bg-emerald-100 text-emerald-700">Priya Nair (QA)</option>
+              <option value="Dev Patel|Full-Stack Engineer|DP|bg-amber-100 text-amber-700">Dev Patel (Full-Stack)</option>
+              <option value="Meera Iyer|Product Designer|MI|bg-pink-100 text-pink-700">Meera Iyer (Design)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Task / Top Priority</label>
+            <input id="modalTitle" type="text" required placeholder="e.g. Checkout webhook retry" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">How urgent is this?</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-urgency="urgent" class="urgency-choice text-left p-3 rounded-xl border-2 border-rose-500 bg-rose-50 transition">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-rose-700">
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i> Urgent
+              </div>
+              <div class="text-[11px] text-rose-600/90 mt-0.5">Ping manager now</div>
+            </button>
+            <button type="button" data-urgency="wait" class="urgency-choice text-left p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                <i data-lucide="clock" class="w-3.5 h-3.5"></i> Can wait a bit
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Show quietly in queue</div>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">What is stuck? <span class="text-rose-500">*</span></label>
+          <input id="modalStuck" type="text" required maxlength="140" placeholder="Short line: e.g. Staging API returns 403 on refund endpoint" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">What help is needed? <span class="text-rose-500">*</span></label>
+          <input id="modalHelp" type="text" required maxlength="140" placeholder="Short line: e.g. Need updated IAM token or backend review" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+          <input id="modalStarred" type="checkbox" class="rounded border-slate-300 text-amber-500 focus:ring-amber-400" checked />
+          <span>Mark as today's starred top priority</span>
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelModalBtn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+          <button type="submit" id="submitBlockerBtn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition flex items-center gap-2">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span id="submitBtnLabel">Send Urgent Alert</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <script>
+    // ---------- Sample Grounded State ----------
+    const state = {
+      currentScreen: 'dashboard',
+      selectedItemId: 'item-1',
+      feedFilter: 'all',
+      searchQuery: '',
+      searchFilter: 'all',
+      emptyVariant: 'all-clear', // 'all-clear' | 'no-results' | 'sync-error'
+      modalUrgency: 'urgent',
+      recentSearches: ['OAuth', 'Payment', 'Staging', 'Ananya'],
+      items: [
+        {
+          id: 'item-1',
+          title: 'Payment gateway webhook retry fix',
+          owner: 'Ananya Sharma',
+          role: 'Backend Engineer',
+          initials: 'AS',
+          avatarClass: 'bg-violet-100 text-violet-700',
+          starred: true,
+          status: 'stuck', // 'on-track' | 'stuck' | 'done'
+          urgency: 'urgent', // 'urgent' | 'wait' | 'none'
+          updatedAt: '11:32 AM',
+          timeAgo: '14m ago',
+          whatStuck: 'Sandbox webhook signature fails on partial refunds from provider v2.',
+          helpNeeded: 'Need your approval to roll back key rotation or loop in DevOps lead.',
+          acknowledged: false,
+          activity: [
+            { time: '10:05 AM', who: 'Rohan Mehta', text: 'Marked as Starred Top Priority during morning standup.' },
+            { time: '11:32 AM', who: 'Ananya Sharma', text: 'Flagged as Urgent blocker — pinged manager in real time.' }
+          ]
+        },
+        {
+          id: 'item-2',
+          title: 'Release candidate regression suite',
+          owner: 'Priya Nair',
+          role: 'QA Lead',
+          initials: 'PN',
+          avatarClass: 'bg-emerald-100 text-emerald-700',
+          starred: true,
+          status: 'stuck',
+          urgency: 'urgent',
+          updatedAt: '11:41 AM',
+          timeAgo: '5m ago',
+          whatStuck: 'iOS Safari checkout test account got locked after 3 SSO attempts.',
+          helpNeeded: 'Please unlock staging test user qa-ios-02 in the admin portal.',
+          acknowledged: false,
+          activity: [
+            { time: '10:08 AM', who: 'Rohan Mehta', text: 'Pinned as Top Priority for today’s 4 PM release cut.' },
+            { time: '11:41 AM', who: 'Priya Nair', text: 'Raised Urgent blocker awaiting admin unlock.' }
+          ]
+        },
+        {
+          id: 'item-3',
+          title: 'Mobile onboarding step-2 polish',
+          owner: 'Kabir Verma',
+          role: 'Frontend Engineer',
+          initials: 'KV',
+          avatarClass: 'bg-sky-100 text-sky-700',
+          starred: true,
+          status: 'on-track',
+          urgency: 'wait',
+          updatedAt: '11:10 AM',
+          timeAgo: '36m ago',
+          whatStuck: 'Final empty-state icon spacing differs slightly from Figma spec.',
+          helpNeeded: 'Quick design thumbs-up whenever Meera or Rohan has 2 minutes.',
+          acknowledged: true,
+          activity: [
+            { time: '10:02 AM', who: 'Kabir Verma', text: 'Set as Starred Top Priority after morning meeting.' },
+            { time: '11:10 AM', who: 'Kabir Verma', text: 'Added low-urgency note ("Can wait a bit") for design review.' }
+          ]
+        },
+        {
+          id: 'item-4',
+          title: 'OAuth session refresh token migration',
+          owner: 'Dev Patel',
+          role: 'Full-Stack Engineer',
+          initials: 'DP',
+          avatarClass: 'bg-amber-100 text-amber-700',
+          starred: true,
+          status: 'on-track',
+          urgency: 'none',
+          updatedAt: '10:45 AM',
+          timeAgo: '1h ago',
+          whatStuck: '',
+          helpNeeded: '',
+          acknowledged: true,
+          activity: [
+            { time: '10:04 AM', who: 'Rohan Mehta', text: 'Pinned as Top Priority for today.' },
+            { time: '10:45 AM', who: 'Dev Patel', text: 'Updated status to On Track. Unit tests passing locally.' }
+          ]
+        },
+        {
+          id: 'item-5',
+          title: 'Billing invoice PDF alignment fix',
+          owner: 'Meera Iyer',
+          role: 'Product Designer',
+          initials: 'MI',
+          avatarClass: 'bg-pink-100 text-pink-700',
+          starred: false,
+          status: 'done',
+          urgency: 'none',
+          updatedAt: '11:20 AM',
+          timeAgo: '26m ago',
+          whatStuck: '',
+          helpNeeded: '',
+          acknowledged: true,
+          activity: [
+            { time: '10:15 AM', who: 'Meera Iyer', text: 'Started spacing audit for invoice export.' },
+            { time: '11:20 AM', who: 'Meera Iyer', text: 'Marked Done — updated specs shared with frontend.' }
+          ]
+        },
+        {
+          id: 'item-6',
+          title: 'Search autocomplete debounce tuning',
+          owner: 'Kabir Verma',
+          role: 'Frontend Engineer',
+          initials: 'KV',
+          avatarClass: 'bg-sky-100 text-sky-700',
+          starred: false,
+          status: 'stuck',
+          urgency: 'wait',
+          updatedAt: '10:55 AM',
+          timeAgo: '51m ago',
+          whatStuck: 'Unsure whether 250ms or 400ms feels better on slower 4G connections.',
+          helpNeeded: 'Need a quick product call sometime this afternoon.',
+          acknowledged: false,
+          activity: [
+            { time: '10:55 AM', who: 'Kabir Verma', text: 'Flagged as "Can wait a bit" — no urgent ping sent.' }
+          ]
+        }
+      ]
+    };
+
+
+    const STORAGE_KEY = 'workstatus_app_state_v1';
+    const DEFAULT_ITEMS = JSON.parse(JSON.stringify(state.items));
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          items: state.items,
+          recentSearches: state.recentSearches
+        }));
+      } catch (e) {
+        // Storage blocked or unavailable; keep in-memory state working
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved.items) && saved.items.length > 0) {
+          state.items = saved.items;
+        }
+        if (Array.isArray(saved.recentSearches)) {
+          state.recentSearches = saved.recentSearches;
+        }
+      } catch (e) {
+        // Ignore malformed saved state
+      }
+    }
+
+    function resetDemoData() {
+      state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      saveState();
+      showToast('Demo data restored to default.', 'info');
+      render();
+    }
+    loadState();
+
+    // ---------- Helpers ----------
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, tone = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        urgent: 'bg-rose-600 text-white',
+        success: 'bg-emerald-600 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto toast-enter flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold ${colors[tone] || colors.info}`;
+      el.innerHTML = `<i data-lucide="${tone === 'urgent' ? 'zap' : tone === 'success' ? 'check-circle-2' : 'info'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+
+    const TEAM_DIRECTORY = [
+      { name: 'Rohan Mehta', role: 'Engineering Manager', initials: 'RM', avatarClass: 'bg-indigo-100 text-indigo-700' },
+      { name: 'Ananya Sharma', role: 'Backend Engineer', initials: 'AS', avatarClass: 'bg-violet-100 text-violet-700' },
+      { name: 'Priya Nair', role: 'QA Lead', initials: 'PN', avatarClass: 'bg-emerald-100 text-emerald-700' },
+      { name: 'Kabir Verma', role: 'Frontend Engineer', initials: 'KV', avatarClass: 'bg-sky-100 text-sky-700' },
+      { name: 'Dev Patel', role: 'Full-Stack Engineer', initials: 'DP', avatarClass: 'bg-amber-100 text-amber-700' },
+      { name: 'Meera Iyer', role: 'Product Designer', initials: 'MI', avatarClass: 'bg-pink-100 text-pink-700' }
+    ];
+
+    function generateAiSummary() {
+      const activeUrgent = state.items.filter(i => i.status === 'stuck' && i.urgency === 'urgent' && !i.snoozedUntil);
+      const quietStuck = state.items.filter(i => i.status === 'stuck' && i.urgency !== 'urgent' && !i.snoozedUntil);
+      const snoozed = state.items.filter(i => i.snoozedUntil && i.status !== 'done');
+      const done = state.items.filter(i => i.status === 'done');
+      const starred = state.items.filter(i => i.starred && i.status !== 'done');
+      const blockedNames = [...new Set(activeUrgent.map(i => i.owner.split(' ')[0]))];
+      let focusLine = 'All active priorities are moving smoothly with no urgent pings right now.';
+      if (activeUrgent.length > 0) {
+        const first = activeUrgent[0];
+        focusLine = `${blockedNames.join(' & ')} need immediate help. Start with "${first.title}" (${first.owner.split(' ')[0]}): ${first.helpNeeded || first.whatStuck}`;
+      } else if (quietStuck.length > 0) {
+        focusLine = `No urgent alerts. ${quietStuck.length} low-urgency item${quietStuck.length > 1 ? 's are' : ' is'} waiting quietly in your feed for your next free slot.`;
+      }
+      return {
+        activeUrgent: activeUrgent.length,
+        quietStuck: quietStuck.length,
+        snoozed: snoozed.length,
+        done: done.length,
+        openStarred: starred.length,
+        focusLine
+      };
+    }
+
+    function snoozeBadge(item) {
+      if (!item.snoozedUntil || item.status === 'done') return '';
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200"><i data-lucide="moon" class="w-2.5 h-2.5"></i>Snoozed (${escapeHtml(item.snoozedUntil)})</span>`;
+    }
+
+    function getCounts() {
+      const starred = state.items.filter(i => i.starred).length;
+      const urgentOpen = state.items.filter(i => i.status === 'stuck' && i.urgency === 'urgent' && !i.snoozedUntil).length;
+      const allStuck = state.items.filter(i => i.status === 'stuck').length;
+      const done = state.items.filter(i => i.status === 'done').length;
+      return { starred, urgentOpen, allStuck, done };
+    }
+
+    function statusBadge(status) {
+      if (status === 'stuck') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Stuck</span>`;
+      }
+      if (status === 'done') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><i data-lucide="check" class="w-3 h-3"></i>Done</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>On Track</span>`;
+    }
+
+    function urgencyBadge(urgency, status) {
+      if (status === 'done') return '';
+      if (urgency === 'urgent') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-rose-600 text-white"><i data-lucide="zap" class="w-2.5 h-2.5"></i>Urgent</span>`;
+      }
+      if (urgency === 'wait') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200"><i data-lucide="clock" class="w-2.5 h-2.5"></i>Can wait</span>`;
+      }
+      return '';
+    }
+
+    function updateNavBadges() {
+      const { starred, urgentOpen } = getCounts();
+      const ns = document.getElementById('navStarredCount');
+      const nu = document.getElementById('navUrgentCount');
+      const mb = document.getElementById('mobileUrgentBadge');
+      const dot = document.getElementById('notifDot');
+      if (ns) ns.textContent = starred;
+      if (nu) {
+        nu.textContent = urgentOpen;
+        nu.className = urgentOpen > 0
+          ? 'text-[11px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold'
+          : 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold';
+      }
+      if (mb) {
+        mb.textContent = urgentOpen;
+        mb.style.display = urgentOpen > 0 ? 'flex' : 'none';
+      }
+      if (dot) dot.style.display = urgentOpen > 0 ? 'block' : 'none';
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === state.currentScreen;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 transition'
+          : 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition';
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === state.currentScreen;
+        btn.className = active
+          ? 'mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-indigo-600 px-2 py-1 rounded-lg'
+          : 'mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-500 px-2 py-1 rounded-lg';
+      });
+    }
+
+    function navigate(screen, itemId) {
+      state.currentScreen = screen;
+      if (itemId) state.selectedItemId = itemId;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateHeader() {
+      const titles = {
+        dashboard: ['Dashboard', 'Post-standup pulse · 10:00 AM meeting completed'],
+        feed: ['Priority Feed', 'Real-time blockers sorted by urgency'],
+        details: ['Item Details', 'Context, blocker fields, and same-day resolution'],
+        search: ['Search', 'Find priorities, blockers, or teammates instantly'],
+        empty: ['Empty / Error State', 'Design showcase for clear, calm recovery states']
+      };
+      const [t, s] = titles[state.currentScreen] || titles.dashboard;
+      document.getElementById('headerTitle').textContent = t;
+      document.getElementById('headerSubtitle').textContent = s;
+    }
+
+    // ---------- Screen 1: Dashboard ----------
+    function renderDashboard() {
+      const { starred, urgentOpen, allStuck, done } = getCounts();
+      const starredItems = state.items.filter(i => i.starred);
+      const urgentItems = state.items.filter(i => i.status === 'stuck' && i.urgency === 'urgent' && !i.snoozedUntil);
+      const teamMembers = ['Ananya Sharma', 'Priya Nair', 'Kabir Verma', 'Dev Patel', 'Meera Iyer'];
+
+      return `
+        <div class="space-y-6 animate-in">
+          <!-- KPI Row -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>Starred Priorities</span>
+                <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center"><i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i></span>
+              </div>
+              <div class="text-2xl font-bold text-slate-900 mt-2">${starred}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Pinned for today</div>
+            </div>
+
+            <div class="bg-white rounded-2xl border ${urgentOpen > 0 ? 'border-rose-200 bg-rose-50/30' : 'border-slate-200'} p-4 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-medium ${urgentOpen > 0 ? 'text-rose-700' : 'text-slate-500'}">
+                <span>Urgent Pings</span>
+                <span class="w-7 h-7 rounded-lg ${urgentOpen > 0 ? 'bg-rose-100 text-rose-600' : 'bg-slate-100 text-slate-400'} flex items-center justify-center"><i data-lucide="zap" class="w-3.5 h-3.5"></i></span>
+              </div>
+              <div class="text-2xl font-bold ${urgentOpen > 0 ? 'text-rose-700' : 'text-slate-900'} mt-2">${urgentOpen}</div>
+              <div class="text-[11px] ${urgentOpen > 0 ? 'text-rose-600' : 'text-slate-400'} mt-0.5">${urgentOpen > 0 ? 'Need action now' : 'All clear!'}</div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>Total Stuck</span>
+                <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i></span>
+              </div>
+              <div class="text-2xl font-bold text-slate-900 mt-2">${allStuck}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Including low urgency</div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>Resolved Today</span>
+                <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i></span>
+              </div>
+              <div class="text-2xl font-bold text-slate-900 mt-2">${done}</div>
+              <div class="text-[11px] text-emerald-600 font-medium mt-0.5">Same-day momentum</div>
+            </div>
+          </div>
+
+          <!-- AI-Generated Daily Summary Card -->
+          ${(() => {
+            const sum = generateAiSummary();
+            return `
+              <section class="bg-gradient-to-r from-indigo-50 via-white to-violet-50 rounded-2xl border border-indigo-200/80 p-4 md:p-5 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                      <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-sm font-bold text-slate-900">AI Daily Summary</h2>
+                        <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Live · Auto-Updated</span>
+                      </div>
+                      <p class="text-xs md:text-sm text-slate-700 mt-1 leading-relaxed">${escapeHtml(sum.focusLine)}</p>
+                      <div class="flex items-center gap-3 flex-wrap mt-2 text-[11px] font-medium text-slate-500">
+                        <span><strong>${sum.openStarred}</strong> open starred</span>
+                        <span>·</span>
+                        <span><strong>${sum.done}</strong> done today</span>
+                        <span>·</span>
+                        <span><strong>${sum.snoozed}</strong> snoozed</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            `;
+          })()}
+
+          <!-- Urgent Alert Strip (if any) -->
+          ${urgentItems.length > 0 ? `
+            <div class="bg-rose-600 text-white rounded-2xl p-4 md:p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                  <i data-lucide="bell-ring" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                  <div class="text-sm font-bold">${urgentItems.length} urgent blocker${urgentItems.length > 1 ? 's' : ''} need your attention right now</div>
+                  <div class="text-xs text-rose-100 mt-0.5">${escapeHtml(urgentItems[0].owner)}: "${escapeHtml(urgentItems[0].whatStuck)}"</div>
+                </div>
+              </div>
+              <button data-open-item="${urgentItems[0].id}" class="shrink-0 bg-white text-rose-700 hover:bg-rose-50 font-semibold text-xs px-4 py-2.5 rounded-xl shadow-sm transition">
+                Review &amp; Unblock
+              </button>
+            </div>
+          ` : `
+            <div class="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl p-4 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <i data-lucide="party-popper" class="w-5 h-5 text-emerald-600"></i>
+                <div class="text-sm font-semibold">No urgent blockers right now — the team is moving smoothly.</div>
+              </div>
+              <button data-nav-jump="feed" class="text-xs font-semibold text-emerald-700 hover:underline shrink-0">View feed</button>
+            </div>
+          `}
+
+          <!-- Starred Top Priorities Section -->
+          <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="star" class="w-4 h-4 text-amber-500 fill-amber-400"></i>
+                <h2 class="text-sm font-bold text-slate-900">Today's Starred Top Priorities</h2>
+              </div>
+              <button data-nav-jump="feed" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Open full feed &rarr;</button>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${starredItems.map(item => `
+                <div class="p-4 md:px-5 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-start gap-3 min-w-0 cursor-pointer" data-open-item="${item.id}">
+                    <div class="w-9 h-9 rounded-full ${item.avatarClass} font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">${item.initials}</div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(item.title)}</span>
+                        ${urgencyBadge(item.urgency, item.status)}
+                      </div>
+                      <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.owner)} · ${escapeHtml(item.role)} · Updated ${escapeHtml(item.timeAgo)}</div>
+                      ${item.status === 'stuck' && item.whatStuck ? `
+                        <div class="mt-2 text-xs text-rose-700 bg-rose-50 border border-rose-100 rounded-lg px-2.5 py-1.5">
+                          <span class="font-semibold">Stuck:</span> ${escapeHtml(item.whatStuck)}
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0 sm:pl-4">
+                    <select data-quick-status="${item.id}" class="text-xs font-semibold rounded-xl border border-slate-200 px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                      <option value="on-track" ${item.status === 'on-track' ? 'selected' : ''}>On Track</option>
+                      <option value="stuck" ${item.status === 'stuck' ? 'selected' : ''}>Stuck</option>
+                      <option value="done" ${item.status === 'done' ? 'selected' : ''}>Done</option>
+                    </select>
+                    <button data-open-item="${item.id}" class="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 transition" title="Open details">
+                      <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Team Pulse Snapshot -->
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h2 class="text-sm font-bold text-slate-900 mb-3">Team Pulse at a Glance</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              ${teamMembers.map(name => {
+                const owned = state.items.filter(i => i.owner === name);
+                const hasUrgent = owned.some(i => i.status === 'stuck' && i.urgency === 'urgent');
+                const hasStuck = owned.some(i => i.status === 'stuck');
+                const sample = owned[0];
+                const stateLabel = hasUrgent ? 'Needs Help Now' : hasStuck ? 'Minor Wait' : 'On Track';
+                const badgeCls = hasUrgent ? 'bg-rose-100 text-rose-700' : hasStuck ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700';
+                return `
+                  <button data-search-owner="${escapeHtml(name)}" class="text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 transition">
+                    <div class="flex items-center gap-2">
+                      <div class="w-7 h-7 rounded-full ${sample ? sample.avatarClass : 'bg-slate-100 text-slate-600'} text-[10px] font-bold flex items-center justify-center">${sample ? sample.initials : name.slice(0,2)}</div>
+                      <span class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(name.split(' ')[0])}</span>
+                    </div>
+                    <div class="mt-2 inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold ${badgeCls}">${stateLabel}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // ---------- Screen 2: Priority Feed ----------
+    function renderFeed() {
+      const filters = [
+        { key: 'all', label: 'All Updates' },
+        { key: 'urgent', label: 'Urgent (Ping Now)' },
+        { key: 'wait', label: 'Can Wait a Bit' },
+        { key: 'starred', label: 'Starred Top Work' },
+        { key: 'done', label: 'Resolved / Done' }
+      ];
+
+      let list = [...state.items];
+      if (state.feedFilter === 'urgent') list = list.filter(i => i.status === 'stuck' && i.urgency === 'urgent');
+      else if (state.feedFilter === 'wait') list = list.filter(i => i.status === 'stuck' && i.urgency === 'wait');
+      else if (state.feedFilter === 'starred') list = list.filter(i => i.starred);
+      else if (state.feedFilter === 'done') list = list.filter(i => i.status === 'done');
+
+      // Sort: urgent stuck first, then wait stuck, then starred, then rest
+      list.sort((a, b) => {
+        const score = x => (x.status === 'stuck' && x.urgency === 'urgent' ? 4 : x.status === 'stuck' ? 3 : x.starred && x.status !== 'done' ? 2 : x.status === 'on-track' ? 1 : 0);
+        return score(b) - score(a);
+      });
+
+      return `
+        <div class="space-y-5 animate-in">
+          <!-- Filter Bar -->
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              ${filters.map(f => `
+                <button data-feed-filter="${f.key}" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition border ${
+                  state.feedFilter === f.key
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                }">${f.label}</button>
+              `).join('')}
+            </div>
+            <button id="feedRaiseBtn" class="flex items-center gap-1.5 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-xl shadow-sm transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Raise Blocker
+            </button>
+          </div>
+
+          <!-- Feed Cards -->
+          <div class="space-y-3">
+            ${list.length === 0 ? `
+              <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+                  <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-sm font-bold text-slate-900">Nothing matching this filter</h3>
+                <p class="text-xs text-slate-500 mt-1">All clear here! Switch filters to view other priorities.</p>
+                <button data-feed-filter="all" class="mt-4 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Show all updates</button>
+              </div>
+            ` : list.map(item => `
+              <article class="bg-white rounded-2xl border ${item.status === 'stuck' && item.urgency === 'urgent' ? 'border-rose-300 ring-1 ring-rose-100' : 'border-slate-200'} p-4 md:p-5 shadow-sm hover:shadow transition">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div class="flex items-start gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-full ${item.avatarClass} font-bold text-xs flex items-center justify-center shrink-0">${item.initials}</div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <button data-open-item="${item.id}" class="text-sm font-bold text-slate-900 hover:text-indigo-600 text-left transition">${escapeHtml(item.title)}</button>
+                        ${item.starred ? `<i data-lucide="star" class="w-3.5 h-3.5 text-amber-500 fill-amber-400"></i>` : ''}
+                        ${urgencyBadge(item.urgency, item.status)}
+                        ${statusBadge(item.status)}
+                        ${snoozeBadge(item)}
+                      </div>
+                      <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.owner)} · ${escapeHtml(item.role)} · ${escapeHtml(item.updatedAt)} (${escapeHtml(item.timeAgo)})</div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                    <select data-assign-item="${item.id}" title="Assign to teammate" class="text-[11px] font-semibold rounded-xl border border-slate-200 px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                      ${TEAM_DIRECTORY.map(m => `<option value="${escapeHtml(m.name)}" ${item.owner === m.name ? 'selected' : ''}>Assign: ${escapeHtml(m.name.split(' ')[0])}</option>`).join('')}
+                    </select>
+                    ${item.status !== 'done' ? `
+                      <button data-snooze-toggle="${item.id}" class="px-2.5 py-1.5 rounded-xl border ${item.snoozedUntil ? 'border-purple-300 bg-purple-50 text-purple-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'} text-[11px] font-semibold transition flex items-center gap-1">
+                        <i data-lucide="moon" class="w-3 h-3"></i> ${item.snoozedUntil ? 'Unsnooze' : 'Snooze'}
+                      </button>
+                      <button data-mark-done="${item.id}" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition flex items-center gap-1">
+                        <i data-lucide="check" class="w-3 h-3"></i> Mark Done
+                      </button>
+                    ` : ''}
+                    <button data-open-item="${item.id}" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 transition">Details</button>
+                  </div>
+                </div>
+
+                ${(item.whatStuck || item.helpNeeded) ? `
+                  <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">What is stuck</div>
+                      <div class="text-xs text-slate-800">${escapeHtml(item.whatStuck)}</div>
+                    </div>
+                    <div class="bg-indigo-50/60 rounded-xl p-3 border border-indigo-100">
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-500 mb-1">What help is needed</div>
+                      <div class="text-xs text-slate-800">${escapeHtml(item.helpNeeded)}</div>
+                    </div>
+                  </div>
+                ` : ''}
+              </article>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ---------- Screen 3: Item Details ----------
+    function renderDetails() {
+      const item = state.items.find(i => i.id === state.selectedItemId) || state.items[0];
+      if (!item) return renderEmpty();
+
+      return `
+        <div class="space-y-5 animate-in">
+          <div class="flex items-center justify-between gap-3">
+            <button data-nav-jump="feed" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-3 py-2 rounded-xl transition">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Feed
+            </button>
+            <div class="flex items-center gap-2">
+              <button data-toggle-star="${item.id}" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl border transition ${
+                item.starred ? 'bg-amber-50 border-amber-200 text-amber-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+              }">
+                <i data-lucide="star" class="w-3.5 h-3.5 ${item.starred ? 'fill-amber-400 text-amber-500' : ''}"></i>
+                ${item.starred ? 'Starred Top Priority' : 'Star Priority'}
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Left / Main Detail Column -->
+            <div class="lg:col-span-2 space-y-5">
+              <section class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm">
+                <div class="flex items-center gap-2 flex-wrap mb-3">
+                  ${urgencyBadge(item.urgency, item.status)}
+                  ${statusBadge(item.status)}
+                  <span class="text-[11px] text-slate-400">Updated ${escapeHtml(item.updatedAt)}</span>
+                </div>
+                <h2 class="text-lg md:text-xl font-bold text-slate-900">${escapeHtml(item.title)}</h2>
+
+                <div class="mt-4 flex items-center gap-3 pb-5 border-b border-slate-100">
+                  <div class="w-10 h-10 rounded-full ${item.avatarClass} font-bold text-xs flex items-center justify-center">${item.initials}</div>
+                  <div>
+                    <div class="text-sm font-semibold text-slate-900">${escapeHtml(item.owner)}</div>
+                    <div class="text-xs text-slate-500">${escapeHtml(item.role)}</div>
+                  </div>
+                </div>
+
+                <!-- Two Required Blocker Fields -->
+                <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div class="rounded-2xl p-4 bg-rose-50/70 border border-rose-100">
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-600 mb-1.5">
+                      <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> What is stuck
+                    </div>
+                    <p class="text-sm text-slate-800 leading-relaxed">${item.whatStuck ? escapeHtml(item.whatStuck) : 'No blocker reported right now.'}</p>
+                  </div>
+                  <div class="rounded-2xl p-4 bg-indigo-50/70 border border-indigo-100">
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-600 mb-1.5">
+                      <i data-lucide="life-buoy" class="w-3.5 h-3.5"></i> What help is needed
+                    </div>
+                    <p class="text-sm text-slate-800 leading-relaxed">${item.helpNeeded ? escapeHtml(item.helpNeeded) : 'Nothing needed from manager at the moment.'}</p>
+                  </div>
+                </div>
+
+                <!-- Manager Quick Reply -->
+                <form id="replyForm" class="mt-6 pt-5 border-t border-slate-100">
+                  <label class="block text-xs font-semibold text-slate-700 mb-2">Reply to ${escapeHtml(item.owner.split(' ')[0])} or add action note</label>
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="replyInput" type="text" placeholder="e.g. Approved! Loop in DevOps now and ping me once live." class="flex-1 text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shrink-0">Send Update</button>
+                  </div>
+                </form>
+              </section>
+
+              <!-- Activity Timeline -->
+              <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 mb-4">Activity Timeline</h3>
+                <div class="space-y-4">
+                  ${item.activity.map(ev => `
+                    <div class="flex items-start gap-3">
+                      <div class="w-2 h-2 rounded-full bg-indigo-500 mt-1.5 shrink-0"></div>
+                      <div>
+                        <div class="text-xs text-slate-800"><span class="font-semibold">${escapeHtml(ev.who)}</span> — ${escapeHtml(ev.text)}</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(ev.time)}</div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            </div>
+
+            <!-- Right / Action Panel -->
+            <div class="space-y-4">
+              <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                <h3 class="text-sm font-bold text-slate-900">Quick Actions</h3>
+
+                <div>
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Status</label>
+                  <div class="grid grid-cols-3 gap-1.5">
+                    ${['on-track', 'stuck', 'done'].map(st => {
+                      const active = item.status === st;
+                      const label = st === 'on-track' ? 'On Track' : st === 'stuck' ? 'Stuck' : 'Done';
+                      const cls = active
+                        ? (st === 'stuck' ? 'bg-rose-600 text-white' : st === 'done' ? 'bg-emerald-600 text-white' : 'bg-indigo-600 text-white')
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+                      return `<button data-set-status="${item.id}|${st}" class="py-2 rounded-xl text-xs font-semibold transition ${cls}">${label}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Urgency Level</label>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button data-set-urgency="${item.id}|urgent" class="py-2 rounded-xl text-xs font-semibold border transition ${
+                      item.urgency === 'urgent' ? 'bg-rose-50 border-rose-400 text-rose-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }">Urgent</button>
+                    <button data-set-urgency="${item.id}|wait" class="py-2 rounded-xl text-xs font-semibold border transition ${
+                      item.urgency === 'wait' ? 'bg-amber-50 border-amber-400 text-amber-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }">Can wait</button>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Assign Owner</label>
+                  <select data-assign-item="${item.id}" class="w-full text-xs font-semibold rounded-xl border border-slate-200 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    ${TEAM_DIRECTORY.map(m => `<option value="${escapeHtml(m.name)}" ${item.owner === m.name ? 'selected' : ''}>${escapeHtml(m.name)} (${escapeHtml(m.role.split(' ')[0])})</option>`).join('')}
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Snooze Alert</label>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button data-snooze-for="${item.id}|1 hr" class="py-1.5 rounded-xl text-[11px] font-semibold border border-slate-200 hover:bg-purple-50 hover:border-purple-300 hover:text-purple-700 transition">1 hour</button>
+                    <button data-snooze-for="${item.id}|Tomorrow" class="py-1.5 rounded-xl text-[11px] font-semibold border border-slate-200 hover:bg-purple-50 hover:border-purple-300 hover:text-purple-700 transition">Tomorrow</button>
+                  </div>
+                  ${item.snoozedUntil ? `<button data-snooze-toggle="${item.id}" class="mt-1.5 w-full py-1.5 rounded-xl text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition">Unsnooze (currently ${escapeHtml(item.snoozedUntil)})</button>` : ''}
+                </div>
+
+                ${item.status === 'stuck' ? `
+                  <button data-unblock="${item.id}" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="play" class="w-4 h-4"></i>
+                    Mark Unblocked
+                  </button>
+                ` : ''}
+
+                ${item.status !== 'done' ? `
+                  <button data-mark-done="${item.id}" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    Mark Done &amp; Notify
+                  </button>
+                ` : ''}
+
+                <button id="switchItemHint" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                  View Another Item
+                </button>
+              </section>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ---------- Screen 4: Search ----------
+    function renderSearch() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const chips = [
+        { key: 'all', label: 'All' },
+        { key: 'starred', label: 'Starred' },
+        { key: 'urgent', label: 'Urgent' },
+        { key: 'stuck', label: 'Stuck' },
+        { key: 'on-track', label: 'On Track' },
+        { key: 'done', label: 'Done' }
+      ];
+
+      let results = state.items.filter(item => {
+        if (state.searchFilter === 'starred' && !item.starred) return false;
+        if (state.searchFilter === 'urgent' && !(item.status === 'stuck' && item.urgency === 'urgent')) return false;
+        if (state.searchFilter === 'stuck' && item.status !== 'stuck') return false;
+        if (state.searchFilter === 'on-track' && item.status !== 'on-track') return false;
+        if (state.searchFilter === 'done' && item.status !== 'done') return false;
+        if (!q) return true;
+        return [item.title, item.owner, item.role, item.whatStuck, item.helpNeeded].join(' ').toLowerCase().includes(q);
+      });
+
+      return `
+        <div class="space-y-5 animate-in">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-sm">
+            <div class="relative">
+              <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="searchInput" type="text" value="${escapeHtml(state.searchQuery)}" placeholder="Search by task, blocker text, or teammate name..." class="w-full pl-11 pr-10 py-3 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+              ${state.searchQuery ? `
+                <button id="clearSearchBtn" class="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-slate-200 text-slate-500">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              ${chips.map(c => `
+                <button data-search-filter="${c.key}" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  state.searchFilter === c.key ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }">${c.label}</button>
+              `).join('')}
+            </div>
+
+            ${!q ? `
+              <div class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2 flex-wrap">
+                <span class="text-[11px] font-medium text-slate-400">Recent:</span>
+                ${state.recentSearches.map(term => `
+                  <button data-recent-term="${escapeHtml(term)}" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 font-medium transition">${escapeHtml(term)}</button>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="flex items-center justify-between px-1">
+            <div class="text-xs font-semibold text-slate-500">${results.length} result${results.length === 1 ? '' : 's'} found</div>
+            ${(q || state.searchFilter !== 'all') ? `<button id="resetSearchAllBtn" class="text-xs font-semibold text-indigo-600 hover:underline">Reset filters</button>` : ''}
+          </div>
+
+          ${results.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+              <svg class="w-20 h-20 mx-auto mb-4 text-slate-300" viewBox="0 0 80 80" fill="none">
+                <circle cx="36" cy="36" r="22" stroke="currentColor" stroke-width="4" fill="#F8FAFC"/>
+                <line x1="52" y1="52" x2="68" y2="68" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                <path d="M29 36h14" stroke="#94A3B8" stroke-width="3.5" stroke-linecap="round"/>
+              </svg>
+              <h3 class="text-base font-bold text-slate-900">No matching priorities or blockers</h3>
+              <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">We couldn't find anything for "${escapeHtml(state.searchQuery || state.searchFilter)}". Try a shorter keyword or clear your filters.</p>
+              <button id="emptySearchClearBtn" class="mt-4 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Clear search &amp; filters</button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${results.map(item => `
+                <button data-open-item="${item.id}" class="text-left bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 p-4 shadow-sm transition">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <div class="w-7 h-7 rounded-full ${item.avatarClass} text-[10px] font-bold flex items-center justify-center shrink-0">${item.initials}</div>
+                      <span class="text-xs font-semibold text-slate-700 truncate">${escapeHtml(item.owner)}</span>
+                    </div>
+                    ${statusBadge(item.status)}
+                  </div>
+                  <div class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                    ${item.starred ? `<i data-lucide="star" class="w-3.5 h-3.5 text-amber-500 fill-amber-400 shrink-0"></i>` : ''}
+                    <span class="truncate">${escapeHtml(item.title)}</span>
+                  </div>
+                  ${item.whatStuck ? `<p class="text-xs text-slate-500 mt-1.5 line-clamp-2">${escapeHtml(item.whatStuck)}</p>` : `<p class="text-xs text-slate-400 mt-1.5">No blocker reported · ${escapeHtml(item.updatedAt)}</p>`}
+                </button>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // ---------- Screen 5: Empty / Error State ----------
+    function renderEmpty() {
+      const variants = [
+        { key: 'all-clear', label: 'All Clear (Empty)' },
+        { key: 'no-results', label: 'No Results' },
+        { key: 'sync-error', label: 'Sync Error' }
+      ];
+
+      let content = '';
+      if (state.emptyVariant === 'all-clear') {
+        content = `
+          <svg class="w-28 h-28 mx-auto mb-5" viewBox="0 0 120 120" fill="none">
+            <circle cx="60" cy="60" r="46" fill="#ECFDF5"/>
+            <circle cx="60" cy="60" r="34" fill="#D1FAE5"/>
+            <path d="M44 61l11 11 22-24" stroke="#059669" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h2 class="text-xl font-bold text-slate-900">All clear — no blockers right now</h2>
+          <p class="text-sm text-slate-500 mt-2 max-w-md mx-auto">Everyone's top priorities are moving smoothly since the morning meeting. If anything gets stuck later today, it will show up here immediately.</p>
+          <div class="mt-6 flex items-center justify-center gap-3 flex-wrap">
+            <button data-nav-jump="dashboard" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">Back to Dashboard</button>
+            <button id="emptyRaiseBtn" class="px-5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">Test Blocker Alert</button>
+          </div>
+        `;
+      } else if (state.emptyVariant === 'no-results') {
+        content = `
+          <svg class="w-28 h-28 mx-auto mb-5" viewBox="0 0 120 120" fill="none">
+            <circle cx="54" cy="54" r="34" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="4"/>
+            <line x1="78" y1="78" x2="98" y2="98" stroke="#94A3B8" stroke-width="7" stroke-linecap="round"/>
+            <path d="M43 54h22" stroke="#64748B" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
+          <h2 class="text-xl font-bold text-slate-900">No items match your search</h2>
+          <p class="text-sm text-slate-500 mt-2 max-w-md mx-auto">We couldn't find any priorities or blockers matching those filters. Try searching by a teammate's name or reset to view everything from today.</p>
+          <div class="mt-6 flex items-center justify-center gap-3 flex-wrap">
+            <button data-nav-jump="search" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">Reset Search</button>
+          </div>
+        `;
+      } else {
+        content = `
+          <svg class="w-28 h-28 mx-auto mb-5" viewBox="0 0 120 120" fill="none">
+            <circle cx="60" cy="60" r="46" fill="#FFF1F2"/>
+            <path d="M60 32L88 82H32L60 32z" fill="#FECDD3" stroke="#E11D48" stroke-width="4" stroke-linejoin="round"/>
+            <line x1="60" y1="50" x2="60" y2="66" stroke="#BE123C" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="60" cy="74" r="3" fill="#BE123C"/>
+          </svg>
+          <h2 class="text-xl font-bold text-slate-900">Couldn't load live blocker alerts</h2>
+          <p class="text-sm text-slate-500 mt-2 max-w-md mx-auto">We lost connection while checking for new updates. Your existing priorities are safe—retry now to reconnect real-time notifications.</p>
+          <div class="mt-6 flex items-center justify-center gap-3 flex-wrap">
+            <button id="retrySyncBtn" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition inline-flex items-center gap-2">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i> Retry Connection
+            </button>
+            <button data-nav-jump="dashboard" class="px-5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">Go to Dashboard</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-5 animate-in">
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            ${variants.map(v => `
+              <button data-empty-variant="${v.key}" class="px-4 py-2 rounded-xl text-xs font-semibold border transition ${
+                state.emptyVariant === v.key ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }">${v.label}</button>
+            `).join('')}
+          </div>
+
+          <section class="bg-white rounded-3xl border border-slate-200 shadow-sm px-6 py-14 md:py-20 text-center">
+            ${content}
+          </section>
+        </div>
+      `;
+    }
+
+    // ---------- Main Render & Event Binding ----------
+    function render() {
+      saveState();
+      updateHeader();
+      updateNavBadges();
+      const main = document.getElementById('mainContent');
+      if (state.currentScreen === 'dashboard') main.innerHTML = renderDashboard();
+      else if (state.currentScreen === 'feed') main.innerHTML = renderFeed();
+      else if (state.currentScreen === 'details') main.innerHTML = renderDetails();
+      else if (state.currentScreen === 'search') main.innerHTML = renderSearch();
+      else if (state.currentScreen === 'empty') main.innerHTML = renderEmpty();
+
+      if (window.lucide) lucide.createIcons();
+      bindEvents();
+    }
+
+    function openModal() {
+      document.getElementById('blockerModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('modalTitle').focus(), 50);
+    }
+
+    function closeModal() {
+      document.getElementById('blockerModal').classList.add('hidden');
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-open-item]').forEach(el => {
+        el.addEventListener('click', () => navigate('details', el.dataset.openItem));
+      });
+      document.querySelectorAll('[data-nav-jump]').forEach(el => {
+        el.addEventListener('click', () => navigate(el.dataset.navJump));
+      });
+      document.querySelectorAll('[data-feed-filter]').forEach(el => {
+        el.addEventListener('click', () => { state.feedFilter = el.dataset.feedFilter; render(); });
+      });
+      document.querySelectorAll('[data-search-filter]').forEach(el => {
+        el.addEventListener('click', () => { state.searchFilter = el.dataset.searchFilter; render(); });
+      });
+      document.querySelectorAll('[data-recent-term]').forEach(el => {
+        el.addEventListener('click', () => { state.searchQuery = el.dataset.recentTerm; render(); });
+      });
+      document.querySelectorAll('[data-search-owner]').forEach(el => {
+        el.addEventListener('click', () => { state.searchQuery = el.dataset.searchOwner; state.searchFilter = 'all'; navigate('search'); });
+      });
+      document.querySelectorAll('[data-empty-variant]').forEach(el => {
+        el.addEventListener('click', () => { state.emptyVariant = el.dataset.emptyVariant; render(); });
+      });
+      document.querySelectorAll('[data-quick-status]').forEach(sel => {
+        sel.addEventListener('change', (e) => {
+          const item = state.items.find(i => i.id === sel.dataset.quickStatus);
+          if (!item) return;
+          item.status = e.target.value;
+          item.timeAgo = 'just now';
+          item.activity.push({ time: 'Now', who: 'Rohan Mehta', text: `Changed status to ${item.status === 'stuck' ? 'Stuck' : item.status === 'done' ? 'Done' : 'On Track'}.` });
+          showToast(`Updated "${item.title}" to ${item.status === 'stuck' ? 'Stuck' : item.status === 'done' ? 'Done' : 'On Track'}.`, item.status === 'done' ? 'success' : 'info');
+          render();
+        });
+      });
+      document.querySelectorAll('[data-assign-item]').forEach(sel => {
+        sel.addEventListener('change', (e) => {
+          const item = state.items.find(i => i.id === sel.dataset.assignItem);
+          const member = TEAM_DIRECTORY.find(m => m.name === e.target.value);
+          if (!item || !member) return;
+          item.owner = member.name;
+          item.role = member.role;
+          item.initials = member.initials;
+          item.avatarClass = member.avatarClass;
+          item.timeAgo = 'just now';
+          item.activity.push({ time: 'Now', who: 'Rohan Mehta', text: `Assigned this item to ${member.name}.` });
+          showToast(`Assigned "${item.title}" to ${member.name.split(' ')[0]}.`, 'info');
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-mark-done]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const item = state.items.find(i => i.id === btn.dataset.markDone);
+          if (!item) return;
+          item.status = 'done';
+          item.urgency = 'none';
+          item.snoozedUntil = null;
+          item.timeAgo = 'just now';
+          item.activity.push({ time: 'Now', who: 'Rohan Mehta', text: 'Marked Done — teammate notified.' });
+          showToast(`Marked Done! ${item.owner.split(' ')[0]} notified.`, 'success');
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-snooze-toggle]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const item = state.items.find(i => i.id === btn.dataset.snoozeToggle);
+          if (!item) return;
+          if (item.snoozedUntil) {
+            item.snoozedUntil = null;
+            item.activity.push({ time: 'Now', who: 'Rohan Mehta', text: 'Unsnoozed alert — back in active queue.' });
+            showToast('Unsnoozed and returned to active alerts.', 'info');
+          } else {
+            item.snoozedUntil = '1 hr';
+            item.activity.push({ time: 'Now', who: 'Rohan Mehta', text: 'Snoozed alert for 1 hour.' });
+            showToast('Snoozed for 1 hour.', 'info');
+          }
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-snooze-for]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [id, dur] = btn.dataset.snoozeFor.split('|');
+          const item = state.items.find(i => i.id === id);
+          if (!item) return;
+          item.snoozedUntil = dur;
+          item.activity.push({ time: 'Now', who: 'Rohan Mehta', text: `Snoozed alert (${dur}).` });
+          showToast(`Snoozed (${dur}).`, 'info');
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-unblock]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const item = state.items.find(i => i.id === btn.dataset.unblock);
+          if (!item) return;
+          item.status = 'on-track';
+          item.urgency = 'none';
+          item.timeAgo = 'just now';
+          item.activity.push({ time: 'Now', who: 'Rohan Mehta', text: 'Marked Unblocked — teammate notified to resume work.' });
+          showToast(`Unblocked! ${item.owner.split(' ')[0]} has been notified.`, 'success');
+          render();
+        });
+      });
+      document.querySelectorAll('[data-toggle-star]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.items.find(i => i.id === btn.dataset.toggleStar);
+          if (!item) return;
+          item.starred = !item.starred;
+          showToast(item.starred ? 'Pinned as Starred Top Priority.' : 'Removed from Starred Top Priorities.', 'info');
+          render();
+        });
+      });
+      document.querySelectorAll('[data-set-status]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [id, st] = btn.dataset.setStatus.split('|');
+          const item = state.items.find(i => i.id === id);
+          if (!item) return;
+          item.status = st;
+          if (st === 'done') item.urgency = 'none';
+          item.timeAgo = 'just now';
+          item.activity.push({ time: 'Now', who: 'Rohan Mehta', text: `Updated status to ${st === 'stuck' ? 'Stuck' : st === 'done' ? 'Done' : 'On Track'}.` });
+          showToast('Status updated.', st === 'done' ? 'success' : 'info');
+          render();
+        });
+      });
+      document.querySelectorAll('[data-set-urgency]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [id, urg] = btn.dataset.setUrgency.split('|');
+          const item = state.items.find(i => i.id === id);
+          if (!item) return;
+          item.urgency = urg;
+          showToast(urg === 'urgent' ? 'Marked Urgent — pings manager immediately.' : 'Set to Can wait a bit.', urg === 'urgent' ? 'urgent' : 'info');
+          render();
+        });
+      });
+
+      const feedRaiseBtn = document.getElementById('feedRaiseBtn');
+      if (feedRaiseBtn) feedRaiseBtn.addEventListener('click', openModal);
+
+      const emptyRaiseBtn = document.getElementById('emptyRaiseBtn');
+      if (emptyRaiseBtn) emptyRaiseBtn.addEventListener('click', openModal);
+
+      const retrySyncBtn = document.getElementById('retrySyncBtn');
+      if (retrySyncBtn) retrySyncBtn.addEventListener('click', () => {
+        showToast('Reconnected! Live alerts are active.', 'success');
+        navigate('dashboard');
+      });
+
+      const replyForm = document.getElementById('replyForm');
+      if (replyForm) {
+        replyForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('replyInput');
+          const text = input.value.trim();
+          if (!text) return;
+          const item = state.items.find(i => i.id === state.selectedItemId);
+          if (!item) return;
+          item.activity.push({ time: 'Just now', who: 'Rohan Mehta', text });
+          item.timeAgo = 'just now';
+          showToast('Reply sent to ' + item.owner.split(' ')[0] + '.', 'success');
+          render();
+        });
+      }
+
+      const switchItemHint = document.getElementById('switchItemHint');
+      if (switchItemHint) {
+        switchItemHint.addEventListener('click', () => {
+          const idx = state.items.findIndex(i => i.id === state.selectedItemId);
+          const next = state.items[(idx + 1) % state.items.length];
+          state.selectedItemId = next.id;
+          render();
+        });
+      }
+
+      const searchInput = document.getElementById('searchInput');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const next = document.getElementById('searchInput');
+          if (next) { next.focus(); try { next.setSelectionRange(pos, pos); } catch (_) {} }
+        });
+      }
+
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      if (clearSearchBtn) clearSearchBtn.addEventListener('click', () => { state.searchQuery = ''; render(); });
+
+      const resetSearchAllBtn = document.getElementById('resetSearchAllBtn');
+      if (resetSearchAllBtn) resetSearchAllBtn.addEventListener('click', () => { state.searchQuery = ''; state.searchFilter = 'all'; render(); });
+
+      const emptySearchClearBtn = document.getElementById('emptySearchClearBtn');
+      if (emptySearchClearBtn) emptySearchClearBtn.addEventListener('click', () => { state.searchQuery = ''; state.searchFilter = 'all'; render(); });
+    }
+
+    // ---------- Static Shell Events ----------
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => navigate(btn.dataset.nav));
+    });
+    document.getElementById('sidebarRaiseBtn').addEventListener('click', openModal);
+    document.getElementById('mobileRaiseBtn').addEventListener('click', openModal);
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+    document.getElementById('headerSearchBtn').addEventListener('click', () => navigate('search'));
+    document.getElementById('notifBtn').addEventListener('click', () => {
+      state.feedFilter = 'urgent';
+      navigate('feed');
+      showToast('Showing urgent blockers needing immediate action.', 'urgent');
+    });
+
+    document.querySelectorAll('.urgency-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.modalUrgency = btn.dataset.urgency;
+        document.querySelectorAll('.urgency-choice').forEach(b => {
+          const isSel = b.dataset.urgency === state.modalUrgency;
+          if (b.dataset.urgency === 'urgent') {
+            b.className = isSel
+              ? 'urgency-choice text-left p-3 rounded-xl border-2 border-rose-500 bg-rose-50 transition'
+              : 'urgency-choice text-left p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition';
+          } else {
+            b.className = isSel
+              ? 'urgency-choice text-left p-3 rounded-xl border-2 border-amber-500 bg-amber-50 transition'
+              : 'urgency-choice text-left p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition';
+          }
+        });
+        document.getElementById('submitBtnLabel').textContent = state.modalUrgency === 'urgent' ? 'Send Urgent Alert' : 'Add to Queue';
+        document.getElementById('submitBlockerBtn').className = state.modalUrgency === 'urgent'
+          ? 'px-5 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition flex items-center gap-2'
+          : 'px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition flex items-center gap-2';
+      });
+    });
+
+    document.getElementById('blockerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const [owner, role, initials, avatarClass] = document.getElementById('modalOwner').value.split('|');
+      const title = document.getElementById('modalTitle').value.trim();
+      const whatStuck = document.getElementById('modalStuck').value.trim();
+      const helpNeeded = document.getElementById('modalHelp').value.trim();
+      const starred = document.getElementById('modalStarred').checked;
+      if (!title || !whatStuck || !helpNeeded) return;
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const newItem = {
+        id: 'item-' + Date.now(),
+        title,
+        owner,
+        role,
+        initials,
+        avatarClass,
+        starred,
+        status: 'stuck',
+        urgency: state.modalUrgency,
+        updatedAt: timeStr,
+        timeAgo: 'just now',
+        whatStuck,
+        helpNeeded,
+        acknowledged: false,
+        activity: [
+          { time: timeStr, who: owner, text: state.modalUrgency === 'urgent' ? 'Raised Urgent blocker — pinged manager immediately.' : 'Added blocker to queue ("Can wait a bit").' }
+        ]
+      };
+      state.items.unshift(newItem);
+      state.selectedItemId = newItem.id;
+      document.getElementById('blockerForm').reset();
+      document.getElementById('modalStarred').checked = true;
+      closeModal();
+      showToast(
+        state.modalUrgency === 'urgent' ? `Urgent alert sent to Rohan Mehta!` : `Added quietly to the priority feed.`,
+        state.modalUrgency === 'urgent' ? 'urgent' : 'info'
+      );
+      navigate('feed');
+    });
+
+    const resetDemoBtn = document.getElementById('resetDemoBtn');
+    if (resetDemoBtn) resetDemoBtn.addEventListener('click', resetDemoData);
+
+    // Init
+    render();
+  </script>
+</body>
+</html>
